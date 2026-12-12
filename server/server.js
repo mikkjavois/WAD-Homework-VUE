@@ -22,10 +22,6 @@ const maxAge = 60 * 60; //unlike cookies, the expiresIn in jwt token is calculat
 
 const generateJWT = (id) => jwt.sign({ id }, secret, { expiresIn: maxAge });
 
-app.listen(port, () => {
-    console.log("Server is listening to port " + port)
-});
-
 
 // is used to check whether a user is authinticated
 app.get('/auth/authenticate', async(req, res) => {
@@ -122,4 +118,19 @@ app.post('/auth/login', async(req, res) => {
 app.get('/auth/logout', (req, res) => {
     console.log('delete jwt request arrived');
     res.status(202).clearCookie('jwt').json({ "Msg": "cookie cleared" }).send
+});
+
+pool.query(`
+    CREATE TABLE IF NOT EXISTS users (
+        id SERIAL PRIMARY KEY,
+        email TEXT UNIQUE NOT NULL,
+        password TEXT NOT NULL
+    )
+`).catch((err) => {
+    console.error('Failed to initialize database:', err.message);
+    process.exit()
+});
+
+app.listen(port, () => {
+    console.log("Server is listening to port " + port)
 });
