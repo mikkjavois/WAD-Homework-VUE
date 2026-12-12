@@ -1,11 +1,17 @@
 <template>
   <div class="home">
+    <button class="action-btn" @click="logout">Logout</button>
+    
     <Post 
       v-for="post in posts" 
       :key="post.id" 
       :postData="post" 
     />
-    <button class="reset-button" @click="resetLikes">Reset Likes</button>
+
+    <div class="bottom-actions">
+      <button class="action-btn" @click="$router.push('/addpost')">Add post</button>
+      <button class="action-btn" @click="deleteAll">Delete all</button>
+    </div>
   </div>
 </template>
 
@@ -14,9 +20,7 @@ import Post from '@/components/Post.vue';
 
 export default {
   name: 'HomeView',
-  components: {
-    Post
-  },
+  components: { Post },
   computed: {
     posts() {
       return this.$store.state.posts;
@@ -26,33 +30,53 @@ export default {
     this.$store.dispatch("FetchPosts");
   },
   methods: {
-  resetLikes() {
-    this.$store.commit("ResetLikes");
+    async logout() {
+      try {
+        await fetch('http://localhost:3000/auth/logout', {
+          credentials: 'include'
+        });
+        this.$router.push('/login');
+      } catch (err) {
+        console.error(err.message);
+      }
+    },
+    deleteAll() {
+      // Call DELETE /api/posts
+      console.log("Delete all clicked");
+    }
   }
-}
-}
+};
 </script>
 
 <style scoped>
 .home {
   display: flex;
-  align-items: center;
   flex-direction: column;
-  margin: 1em;
+  align-items: center;
+  padding: 1.5em 1em;
 }
 
-.reset-button {
-  background-color: #007bff;
-  color: white;
+.bottom-actions {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 500px;
+  margin-top: 1em;
+}
+
+.action-btn {
+  background-color: #8ab6d6;
+  color: #1d2d3a;
+  font-weight: bold;
+  font-size: 1rem;
   border: none;
   border-radius: 20px;
-  padding: 12px 24px;
-  font-size: 16px;
+  padding: 0.6em 1.8em;
   cursor: pointer;
-  margin: 20px;
+  margin-bottom: 1em;
 }
 
-.reset-button:hover {
-  background-color: #0056b3;
+.action-btn:hover {
+  background-color: #72a5ca;
 }
 </style>

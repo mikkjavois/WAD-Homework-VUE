@@ -7,7 +7,6 @@ const cookieParser = require('cookie-parser');
 const jwt = require('jsonwebtoken');
 
 const port = process.env.PORT || 3000;
-
 const app = express();
 
 app.use(cors({ origin: 'http://localhost:8080', credentials: true }));
@@ -22,59 +21,66 @@ const maxAge = 60 * 60; //unlike cookies, the expiresIn in jwt token is calculat
 
 const generateJWT = (id) => jwt.sign({ id }, secret, { expiresIn: maxAge });
 
+const verifyJWT = (req, res, next) => {
+    const token = req.cookies.jwt;
+    if (!token) {
+        return res.status(401).json({ error: "Not authenticated" });
+    }
+    jwt.verify(token, secret, (err, decoded) => {
+        if (err) {
+            return res.status(401).json({error: "Invalid token" });
+        }
+        req.userId = decoded.id;
+        next();
+    });
+};
 
 // is used to check whether a user is authinticated
 app.get('/auth/authenticate', async(req, res) => {
-    console.log('authentication request has been arrived');
     const token = req.cookies.jwt;
-
-    let authenticated = false; // a user is not authenticated until proven the opposite
-    try {
-        if (token) { //checks if the token exists
-            await jwt.verify(token, secret, (err) => { //token exists, now we try to verify it
-                if (err) { // not verified, redirect to login page
-                    console.log(err.message);
-                    console.log('token is not verified');
-                    res.send({ "authenticated": authenticated }); // authenticated = false
-                } else { // token exists and it is verified 
-                    console.log('author is authinticated');
-                    authenticated = true;
-                    res.send({ "authenticated": authenticated }); // authenticated = true
-                }
-            })
-        } else { //applies when the token does not exist
-            console.log('author is not authinticated');
-            res.send({ "authenticated": authenticated }); // authenticated = false
-        }
-    } catch (err) {
-        console.error(err.message);
-        res.status(400).send(err.message);
+    if (!token) {
+        return res.json({ authenticated: false });
     }
+
+    jwt.verify(token, secret, (err) => {
+        if (err) {
+            return res.json({ authenticated: false });
+        }
+        return res.json({ authenticated: true });
+    })
 });
 
 // signup a user
 app.post('/auth/signup', async(req, res) => {
     try {
-        console.log("a signup request has arrived");
-        //console.log(req.body);
         const { email, password } = req.body;
 
-        const salt = await bcrypt.genSalt(); //  generates the salt, i.e., a random string
-        const bcryptPassword = await bcrypt.hash(password, salt) // hash the password and the salt 
-        const authUser = await pool.query( // insert the user and the hashed password into the database
-            "INSERT INTO users(email, password) values ($1, $2) RETURNING*", [email, bcryptPassword]
+        // Check if the user already exists
+        const existingUser = await pool.query(
+            "SELECT * FROM users WHERE email = $1",
+            [email]
         );
-        console.log("created new user: ", authUser.rows[0].id);
-        const token = await generateJWT(authUser.rows[0].id); // generates a JWT by taking the user id as an input (payload)
-        
+        if (existingUser.rows.length > 0) {
+            return res.status(400).json({ error: "User with this emailalready exists" });
+        }
+
+        const salt = await bcrypt.genSalt();
+        const bcryptPassword = await bcrypt.hash(password, salt);
+
+        const authUser = await pool.query(
+            "INSERT INTO users(email, password) VALUES ($1, $2) RETURNING *",
+            [email, bcryptPassword]
+        );
+
+        const token = generateJWT(authUser.rows[0].id);
+
         res
             .status(201)
             .cookie('jwt', token, { maxAge: 6000000, httpOnly: true })
             .json({ user_id: authUser.rows[0].id })
-            .send;
     } catch (err) {
         console.error(err.message);
-        res.status(400).send(err.message);
+        res.status(400).json({ error: err.message });
     }
 });
 
@@ -108,7 +114,6 @@ app.post('/auth/login', async(req, res) => {
             .status(201)
             .cookie('jwt', token, { maxAge: 6000000, httpOnly: true })
             .json({ user_id: user.rows[0].id })
-            .send;
     } catch (error) {
         res.status(401).json({ error: error.message });
     }
@@ -120,17 +125,34 @@ app.get('/auth/logout', (req, res) => {
     res.status(202).clearCookie('jwt').json({ "Msg": "cookie cleared" }).send
 });
 
-pool.query(`
-    CREATE TABLE IF NOT EXISTS users (
-        id SERIAL PRIMARY KEY,
-        email TEXT UNIQUE NOT NULL,
-        password TEXT NOT NULL
-    )
-`).catch((err) => {
-    console.error('Failed to initialize database:', err.message);
-    process.exit()
-});
+// Add /api/posts CRUD routes here
 
-app.listen(port, () => {
-    console.log("Server is listening to port " + port)
+// Auto-create required tables on startup
+const initDB = async () => {
+    try {
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS users (
+                id SERIAL PRIMARY KEY,
+                email VARCHAR(255) UNIQUE NOT NULL,
+                password VARCHAR(255) NOT NULL
+            )
+        `);
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS posts (
+                id SERIAL PRIMARY KEY,
+                body TEXT NOT NULL,
+                date TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        `);
+        console.log("Database tables created.");
+    } catch (err) {
+        console.error("Failed to initialize database tables:", err.message);
+        process.exit(1);
+    }
+};
+
+initDB().then(() => {
+    app.listen(port, () => {
+        console.log("Server is listening to port " + port);
+    });
 });
