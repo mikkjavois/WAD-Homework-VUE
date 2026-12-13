@@ -23,10 +23,16 @@ export default {
   components: { Post },
   computed: {
     posts() {
-      return this.$store.state.posts;
+      return this.$store.state.posts.sort((a, b) => new Date(b.date) - new Date(a.date));
     }
   },
-  mounted() {
+  async mounted() {
+    const authenticated = await this.$store.dispatch("IsAuthenticated");
+    console.log({authenticated})
+    if (!authenticated) {
+      await this.$router.push("/login");
+      return;
+    }
     this.$store.dispatch("FetchPosts");
   },
   methods: {
@@ -40,9 +46,16 @@ export default {
         console.error(err.message);
       }
     },
-    deleteAll() {
-      // Call DELETE /api/posts
-      console.log("Delete all clicked");
+    async deleteAll() {
+      try {
+        await fetch('http://localhost:3000/api/posts', {
+          credentials: 'include',
+          method: 'DELETE'
+        });
+        this.$store.dispatch("FetchPosts");
+      } catch (err) {
+        console.error(err.message);
+      }
     }
   }
 };

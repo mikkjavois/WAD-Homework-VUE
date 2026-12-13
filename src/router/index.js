@@ -11,6 +11,26 @@ const routes = [
     path: '/signup',
     name: 'signup',
     component: () => import('../views/SignUpView.vue')
+  },
+  {
+    path: '/login',
+    name: 'login',
+    component: () => import('../views/LoginView.vue')
+  },
+  {
+    path: '/contacts',
+    name: 'contacts',
+    component: () => import('../views/ContactsView.vue')
+  },
+  {
+    path: '/addpost',
+    name: 'addpost',
+    component: () => import('../views/AddPostView.vue')
+  },
+  {
+    path: '/post/:id',
+    name: 'post',
+    component: () => import('../views/PostView.vue')
   }
 ]
 

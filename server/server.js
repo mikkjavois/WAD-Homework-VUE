@@ -21,33 +21,23 @@ const maxAge = 60 * 60; //unlike cookies, the expiresIn in jwt token is calculat
 
 const generateJWT = (id) => jwt.sign({ id }, secret, { expiresIn: maxAge });
 
-const verifyJWT = (req, res, next) => {
-    const token = req.cookies.jwt;
+const verifyJWT = (token) => {
     if (!token) {
-        return res.status(401).json({ error: "Not authenticated" });
+        return false;
     }
-    jwt.verify(token, secret, (err, decoded) => {
-        if (err) {
-            return res.status(401).json({error: "Invalid token" });
-        }
-        req.userId = decoded.id;
-        next();
-    });
+
+    try {
+        jwt.verify(token, secret);
+        return true;
+    } catch {
+        return false;
+    }
 };
 
 // is used to check whether a user is authinticated
-app.get('/auth/authenticate', async(req, res) => {
-    const token = req.cookies.jwt;
-    if (!token) {
-        return res.json({ authenticated: false });
-    }
-
-    jwt.verify(token, secret, (err) => {
-        if (err) {
-            return res.json({ authenticated: false });
-        }
-        return res.json({ authenticated: true });
-    })
+app.get('/auth/authenticate', (req, res) => {
+    const authenticated = verifyJWT(req.cookies.jwt);
+    return res.json({ authenticated });
 });
 
 // signup a user
@@ -116,6 +106,83 @@ app.get('/auth/logout', (req, res) => {
 });
 
 // Add /api/posts CRUD routes here
+app.get('/api/posts', async (req, res) => {
+    const authenticated = verifyJWT(req.cookies.jwt);
+    if (!authenticated) {
+        return res.status(401).json({ error: "User unauthorized" });
+    }
+
+    try {
+        console.log("get posts request has arrived");
+        const posts = await pool.query(
+            "SELECT * FROM posts"
+        );
+        res.json(posts.rows);
+    } catch (err) {
+        console.error(err.message);
+    }
+});
+
+app.post('/api/posts', async (req, res) => {
+    const authenticated = verifyJWT(req.cookies.jwt);
+    if (!authenticated) {
+        return res.status(401).json({ error: "User unauthorized" });
+    }
+
+    const { body } = req.body;
+    if (typeof body !== 'string' || !body.trim()) {
+        return res.status(400).json({ error: 'Post body is required' });
+    }
+
+    console.log("create post request has arrived");
+    const { rows } = await pool.query(
+        'INSERT INTO posts (body) VALUES ($1) RETURNING *',
+        [body.trim()]
+    );
+
+    return res.status(201).json(rows);
+});
+
+app.put('/api/posts/:postId', async (req, res) => {
+    const authenticated = verifyJWT(req.cookies.jwt);
+    if (!authenticated) {
+        return res.status(401).json({ error: "User unauthorized" });
+    }
+
+    const { body } = req.body;
+    if (typeof body !== 'string' || !body.trim()) {
+        return res.status(400).json({ error: 'Post body is required' });
+    }
+
+    const postId = req.params.postId;
+    try {
+        console.log("edit post request has arrived");
+        const posts = await pool.query(
+            'UPDATE posts SET body = $1 WHERE id = $2 RETURNING *',
+            [body.trim(), postId]
+        );
+        res.json(posts.rows);
+    } catch (err) {
+        console.error(err.message);
+    }
+})
+
+app.delete('/api/posts', async (req, res) => {
+    const authenticated = verifyJWT(req.cookies.jwt);
+    if (!authenticated) {
+        return res.status(401).json({ error: "User unauthorized" });
+    }
+
+    try {
+        console.log("delete posts request has arrived");
+        const posts = await pool.query(
+            "DELETE FROM posts"
+        );
+        res.json(posts.rows);
+    } catch (err) {
+        console.error(err.message);
+    }
+});
 
 // Auto-create required tables on startup
 const initDB = async () => {

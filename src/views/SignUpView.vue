@@ -61,7 +61,7 @@ export default {
                     return;
                 }
 
-                this.$router.push('/');
+                location.assign('/');
             } catch (err) {
                 this.errorMessage = 'Could not connect to the server.';
             }

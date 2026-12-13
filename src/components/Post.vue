@@ -1,7 +1,7 @@
 <template>
-    <article class="post" @click="$router.push(`/apost/${postData.id}`)">
+    <article class="post" @click="$router.push(`/post/${postData.id}`)">
         <header class="post-header">
-            <span class="post-date">{{ formattedDate}}</span>
+            <span class="post-date">{{ formattedDate }}</span>
         </header>
         <div class="post-body">
             <p class="post-text">{{ postData.body }}</p>
