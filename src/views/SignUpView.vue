@@ -23,12 +23,7 @@
                 />
             </div>
 
-            <div v-if="errors.length > 0" class="error-message" role="alert">
-                <p>The password is not valid:</p>
-                <ul>
-                    <li v-for="error in errors" :key="error">{{ error }}</li>
-                </ul>
-            </div>
+            <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
 
             <button type="submit" class="signup-button">Signup</button>
         </form>
@@ -42,48 +37,33 @@ export default {
         return {
             email: '',
             password: '',
-            errors: []
+            errorMessage: ''
         };
     },
     methods: {
-        validatePassword() {
-            const unmetRules = [];
-            const pwd = this.password;
+        async handleSignup() {
+            this.errorMessage = '';
+            try {
+                const response = await fetch('http://localhost:3000/auth/signup', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        email: this.email,
+                        password: this.password
+                    })
+                });
 
-            if (pwd.length < 8 || pwd.length >= 15) {
-                unmetRules.push('The password should be at least 8 characters and less than 15 characters');
-            }
+                const data = await response.json();
 
-            if (!/[A-Z]/.test(pwd)) {
-                unmetRules.push('The password should contain at least one uppercase letter');
-            }
+                if (!response.ok) {
+                    this.errorMessage = data.error || 'Signup failed';
+                    return;
+                }
 
-            if (!/[0-9]/.test(pwd)) {
-                unmetRules.push('The password should contain at least one numeric value');
-            }
-
-            if ((pwd.match(/[a-z]/g) || []).length < 2) {
-                unmetRules.push('The password should include at least two lowercase alphabet characters');
-            }
-
-            if (!/^[A-Z]/.test(pwd)) {
-                unmetRules.push('The password should start with an uppercase alphabet');
-            }
-            
-            if (!pwd.includes('_')) {
-                unmetRules.push('The password should include the character "_"');
-            }
-
-            this.errors = unmetRules;
-            return unmetRules.length === 0;
-        },
-        handleSignup() {
-            if (this.validatePassword()) {
-                // Password is valid (e.g., "Abc_1234")
-                alert(`Account created for ${this.email}!`);
-                this.email = '';
-                this.password = '';
                 this.$router.push('/');
+            } catch (err) {
+                this.errorMessage = 'Could not connect to the server.';
             }
         }
     }

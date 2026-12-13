@@ -1,24 +1,11 @@
 <template>
-    <article class="post">
+    <article class="post" @click="$router.push(`/apost/${postData.id}`)">
         <header class="post-header">
-            <section class="post-author">
-                <img class="profile-icon" alt="Profile Icon" src="@/assets/avatar.jpg">
-                <span class="post-author-name">{{ postData.author }}</span>
-            </section>
-            <span class="post-date">{{ postData.date }}</span>
+            <span class="post-date">{{ formattedDate}}</span>
         </header>
-        <article class="post-body">
-            <section class="post-attachment" :style="!postData.image && 'display: none;'">
-                <img :src="postData.image" alt="Attached Image">
-            </section>
-            <p class="post-text">{{ postData.text }}</p>
-        </article>
-        <footer class="post-footer">
-            <button @click="() => likePost(postData.id)" class="like-button">
-                <img src="@/assets/like.png" alt="Like">
-            </button>
-            <span class="like-count">{{ postData.likeCount }} Likes</span>
-        </footer>
+        <div class="post-body">
+            <p class="post-text">{{ postData.body }}</p>
+        </div>
     </article>
 </template>
 
@@ -27,105 +14,55 @@ export default {
     name: 'Post',
     props: {
         postData: {
-            id: Number,
-            date: String,
-            text: String,
-            image: String | null,
-            author: String,
-            likeCount: Number
+            type: Object,
+            required: true
         }
     },
-    methods: {
-        likePost(id)    { this.$store.dispatch("LikePostAct", id); },
-        unlikePost(id)  { this.$store.dispatch("UnlikePostAct", id) },
+    computed: {
+        formattedDate() {
+            if (!this.postData.date) return '';
+            return new Date(this.postData.date).toLocaleString('en-US', {
+                month: 'short',
+                day: 'numeric',
+                year: 'numeric',
+            });
+        }
     }
-}
+};
 </script>
 
 <style scoped>
 .post {
-    width: 100%;
-    max-width: 800px;
-    border-radius: 5px;
-    background-color: lightgray;
-    padding: 1em;
-    margin: 1em;
-    margin-top: 2em;
+  width: 100%;
+  max-width: 500px;
+  box-sizing: border-box;
+  border-radius: 15px;
+  background-color: #d8d8d8;
+  padding: 1.2em 1.5em;
+  margin: 0.8em 0;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
 }
 
-.post:first-child {
-    margin-top: 0;
+.post:hover {
+  background-color: #cccccc;
 }
 
 .post-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 1em;
-}
-
-.post-author {
-    display: flex;
-    align-items: center;
-}
-
-.post-author-name {
-    margin-left: 10px;
-    font-weight: bold;
-    font-size: x-large;
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.6em;
 }
 
 .post-date {
-    font-weight: bold;
-    font-size: large;
-}
-
-.post-body {
-    display: flex;
-    align-content: center;
-    flex-direction: column;
-}
-
-.post-attachment {
-    background-color: whitesmoke;
-    display: flex;
-    justify-content: center;
-}
-
-.post-attachment img {
-    max-width: 100%;
-    object-fit: contain;
+  font-size: 0.95rem;
+  color: #333;
 }
 
 .post-text {
-    text-align: left;
-}
-
-.post-footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-}
-
-.post-footer img {
-    width: 2em;
-    height: 2em;
-}
-
-.profile-icon {
-    width: 3em;
-    height: 3em;
-    border-radius: 50%;
-}
-
-.like-count {
-    margin-left: 0.5em;
-    font-size: large;
-    font-weight: bold;
-}
-
-.like-button {
-    all: unset;
-    cursor: pointer;
+  text-align: left;
+  margin: 0;
+  font-size: 1.05rem;
+  color: #1d2d3a;
 }
 </style>
