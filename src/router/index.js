@@ -30,7 +30,7 @@ const routes = [
   {
     path: '/post/:id',
     name: 'post',
-    component: () => import('../views/PostView.vue')
+    component: () => import('../views/EditPostView.vue')
   }
 ]
 
