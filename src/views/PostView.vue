@@ -1,4 +1,5 @@
 <template>
+    <p>{{ postData?.body }}</p>
 </template>
 
 <script>
@@ -6,7 +7,9 @@ export default {
     name: 'post',
     computed: {
         postData() {
-            return this.$store.state.posts?.filter(p => p.id === this.$route.params.id)[0];
+            return this.$store.state.posts.find(
+                post => String(post.id) === this.$route.params.id
+            );
         }
     },
     async mounted() {
@@ -15,10 +18,10 @@ export default {
             await this.$router.push("/login");
             return;
         }
-        if (!this.$store.state.posts) {
+        if (this.$store.state.posts.length === 0) {
             this.$store.dispatch("FetchPosts");
         }
-    },
+        },
 }
 </script>
 
