@@ -143,6 +143,33 @@ app.post('/api/posts', async (req, res) => {
     return res.status(201).json(rows);
 });
 
+app.get('/api/posts/:postId', async (req, res) => {
+    const authenticated = verifyJWT(req.cookies.jwt);
+    if (!authenticated) {
+        return res.status(401).json({ error: "User unauthorized" });
+    }
+
+    const postId = req.params.postId;
+
+    try {
+        console.log("get post request has arrived");
+
+        const posts = await pool.query(
+            "SELECT * FROM posts WHERE id = $1",
+            [postId]
+        );
+
+        if (posts.rows.length === 0) {
+            return res.status(404).json({ error: "Post not found" });
+        }
+
+        res.json(posts.rows[0]);
+    } catch (err) {
+        console.error(err.message);
+        res.status(500).json({ error: err.message });
+    }
+});
+
 app.put('/api/posts/:postId', async (req, res) => {
     const authenticated = verifyJWT(req.cookies.jwt);
     if (!authenticated) {
@@ -166,6 +193,33 @@ app.put('/api/posts/:postId', async (req, res) => {
         console.error(err.message);
     }
 })
+
+app.delete('/api/posts/:postId', async (req, res) => {
+    const authenticated = verifyJWT(req.cookies.jwt);
+    if (!authenticated) {
+        return res.status(401).json({ error: "User unauthorized" });
+    }
+
+    const postId = req.params.postId;
+
+    try {
+        console.log("delete post request has arrived");
+
+        const post = await pool.query(
+            "DELETE FROM posts WHERE id = $1 RETURNING *",
+            [postId]
+        );
+
+        if (post.rows.length === 0) {
+            return res.status(404).json({ error: "Post not found" });
+        }
+
+        res.json(post.rows[0]);
+    } catch (err) {
+        console.error(err.message);
+        res.status(500).json({ error: err.message });
+    }
+});
 
 app.delete('/api/posts', async (req, res) => {
     const authenticated = verifyJWT(req.cookies.jwt);
